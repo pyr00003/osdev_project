@@ -1,25 +1,45 @@
 ASM=nasm
 
-SRC_DIR=source
+SRC_DIR=src
 BUILD_DIR=build
 
-# .PHONY just defines targets that dont actually produce any new files
-# do make on the directory the Makefile is to make os binary
-.PHONY: clean
+.PHONY: all floppy_image kernel bootloader clean always
 
-$(BUILD_DIR)/main_floppy.img: $(BUILD_DIR)/main.bin
-	cp $(BUILD_DIR)/main.bin $(BUILD_DIR)/main_floppy.img
-	truncate -s 1440k $(BUILD_DIR)/main_floppy.img
+#
+# Floppy image
+#
+floppy_image: $(BUILD_DIR)/main_floppy.img
 
-$(BUILD_DIR)/main.bin: $(SRC_DIR)/sourcefile.asm
-	$(ASM) $(SRC_DIR)/sourcefile.asm -f bin -o $(BUILD_DIR)/main.bin
+$(BUILD_DIR)/main_floppy.img: bootloader kernel
+	dd if=/dev/zero of=$(BUILD_DIR)/main_floppy.img bs=512 count=2880
+	mkfs.fat -F 12 -n "NBOS" $(BUILD_DIR)/main_floppy.img
+	dd if=$(BUILD_DIR)/bootloader.bin of=$(BUILD_DIR)/main_floppy.img conv=notrunc
+	mcopy -i $(BUILD_DIR)/main_floppy.img $(BUILD_DIR)/kernel.bin "::kernel.bin"
 
-# wha
-# make files are command line commands
-# its like uh so 
-# output: dependencies
-#	rules to make output from dependenies
-# to run, u do make in the same directory as the project
-# u can run specific makefile targets like clean below with `make clean`
+#
+# Bootloader
+#
+bootloader: $(BUILD_DIR)/bootloader.bin
+
+$(BUILD_DIR)/bootloader.bin: always
+	$(ASM) $(SRC_DIR)/bootloader/boot.asm -f bin -o $(BUILD_DIR)/bootloader.bin
+
+#
+# Kernel
+#
+kernel: $(BUILD_DIR)/kernel.bin
+
+$(BUILD_DIR)/kernel.bin: always
+	$(ASM) $(SRC_DIR)/kernel/main.asm -f bin -o $(BUILD_DIR)/kernel.bin
+
+#
+# Always
+#
+always:
+	mkdir -p $(BUILD_DIR)
+
+#
+# Clean
+#
 clean:
-	rm $(BUILD_DIR)/main_floppy.img $(BUILD_DIR)/main.bin
+	rm -rf $(BUILD_DIR)/*
