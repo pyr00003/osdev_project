@@ -154,7 +154,8 @@ lba_to_chs:
     mov dl, al                          ; restore DL
     pop ax
     ret
-
+;hi tarp  you should watch the second video
+; hjello 
 
 ;
 ; Reads sectors from a disk
